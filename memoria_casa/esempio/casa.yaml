@@ -17,6 +17,11 @@ storia: |
   - **2023** — sostituzione della caldaia con una pompa di calore, nuovi infissi.
   - **2024** — impianto fotovoltaico da 6 kWp.
 
+# Domande suggerite sotto la ricerca
+domande:
+  - Chi ha installato la caldaia?
+  - Quando va fatta la manutenzione?
+
 sezioni:
   - id: impianti
     file: impianti.yaml

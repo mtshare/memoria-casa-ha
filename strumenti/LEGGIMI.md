@@ -8,6 +8,8 @@ I contenuti della «Memoria della casa» stanno su Home Assistant in `/share/mem
 
 ## Schema di una sezione
 
+In `casa.yaml` si può aggiungere `domande:` (lista di frasi brevi, es. «Misure dell'isola», «Chi ha posato il parquet?»): compaiono come suggerimenti sotto la ricerca. La ricerca capisce domande in italiano: cerca le parole chiave nei `dati`, nel `testo`, nelle manutenzioni e nelle ditte, e riconosce domande di misura («dimensione», «quanto è lunga»), di persone («chi ha posato») e di date («quando»). Perché una risposta si trovi bene, scrivi i dati con l'unità di misura («2,20 × 1,00 m») e con etichette chiare («Isola», «Spessore»).
+
 Ogni sezione è un file YAML elencato in `casa.yaml` (`sezioni:`), con `titolo`, `icona`, `colore`, `descrizione` e una lista `schede`. Una scheda può avere:
 
 ```yaml
