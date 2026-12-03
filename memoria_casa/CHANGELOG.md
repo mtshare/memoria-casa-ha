@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0
+- Nuova grafica da pannello d'archivio (non più da app): barra laterale con categorie e archivio, briciole, ricerca in alto, tabelle e titoli con grazie; chiaro e scuro.
+- Panoramica: modello 3D interattivo della casa (file .glb, es. rilievo Polycam), scheda della casa con scala della classe energetica prima/dopo, categorie con foto di copertina, grafico della cronologia dei lavori per categoria, prossime scadenze, documentazione per categoria.
+- Categorie con intestazione fotografica e schede a riquadri con foto; schede su due colonne (dati tecnici | foto e documenti).
+- Nuove pagine: Cronologia lavori, Modello 3D (vista 3D, pianta, rotazione); grafico delle scadenze nel tempo.
+- Campi facoltativi: `modello_3d` in casa.yaml, `copertina` nelle sezioni, `area` nella cronologia.
+
+## 0.4.1
+- Compatibilità con Safari/iOS meno recenti (niente «lookbehind» nelle espressioni regolari).
+- Se il pannello non parte mostra l'errore invece di «Caricamento…»; la richiesta dello stato delle risposte ha un tempo massimo.
+- File con numero di versione, per non usare copie vecchie in cache.
+
 ## 0.4.0
 - Nuova interfaccia in stile Apple: titoli grandi, barra in vetro, liste raggruppate, barra in basso con Casa · Cerca · Scadenze · Da fare; chiaro e scuro automatici.
 - Pagina Casa con ricerca, domande suggerite (`domande:` in `casa.yaml`) e riquadri per scadenze, cose da fare, tour e documenti.

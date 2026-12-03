@@ -8,6 +8,11 @@ I contenuti della «Memoria della casa» stanno su Home Assistant in `/share/mem
 
 ## Schema di una sezione
 
+Campi facoltativi per il pannello:
+- in `casa.yaml`: `modello_3d:` con `file` (un .glb in contenuti, es. un rilievo Polycam/RoomPlan), `titolo`, `note` → vista 3D nella Panoramica e pagina «Modello 3D»; `domande:` → suggerimenti di ricerca.
+- in una sezione: `copertina:` (foto relativa a `foto/`) per l'immagine della categoria; senza, si usa la prima foto delle schede.
+- nella `cronologia`: `area:` = id della sezione a cui appartiene il lavoro (es. `impianti`), per il grafico «Cronologia dei lavori» diviso per categoria.
+
 In `casa.yaml` si può aggiungere `domande:` (lista di frasi brevi, es. «Misure dell'isola», «Chi ha posato il parquet?»): compaiono come suggerimenti sotto la ricerca. La ricerca capisce domande in italiano: cerca le parole chiave nei `dati`, nel `testo`, nelle manutenzioni e nelle ditte, e riconosce domande di misura («dimensione», «quanto è lunga»), di persone («chi ha posato») e di date («quando»). Perché una risposta si trovi bene, scrivi i dati con l'unità di misura («2,20 × 1,00 m») e con etichette chiare («Isola», «Spessore»).
 
 Ogni sezione è un file YAML elencato in `casa.yaml` (`sezioni:`), con `titolo`, `icona`, `colore`, `descrizione` e una lista `schede`. Una scheda può avere:

@@ -33,7 +33,9 @@ async function carica() {
 let STATO = { risposte: [], proposte: [], ok: false };
 async function caricaStato() {
   try {
-    const r = await fetch("api/stato", { cache: "no-store" });
+    const ctl = typeof AbortController === "function" ? new AbortController() : null;
+    if (ctl) setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch("api/stato", { cache: "no-store", signal: ctl ? ctl.signal : undefined });
     STATO = r.ok ? Object.assign(await r.json(), { ok: true }) : { risposte: [], proposte: [], ok: false };
   } catch { STATO = { risposte: [], proposte: [], ok: false }; }
 }
@@ -227,24 +229,44 @@ function dataIt(q) {
   return (d ? +d + " " : "") + (m ? mesi[+m - 1] + " " : "") + y;
 }
 
-/* ---------- icone (linee semplici, stile SF Symbols) ---------- */
+/* ---------- icone (tratto sottile) ---------- */
 const ICO = {
   casa: '<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6.5H9V21H4.5a1 1 0 0 1-1-1z"/>',
   cerca: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
-  scadenze: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  scadenze: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   dafare: '<path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="m3.5 6.5 1.5 1.5 2.5-3M3.5 12l1.5 1.5 2.5-3M3.5 17.5l1.5 1.5 2.5-3"/>',
-  doc: '<path d="M6.5 3h7.5l4.5 4.5V21h-12z"/><path d="M14 3v4.5h4.5"/>',
+  doc: '<path d="M6.5 3h7.5l4.5 4.5V21h-12z"/><path d="M14 3v4.5h4.5M9 12.5h6M9 16h6"/>',
   tour: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3.3 3 13.7 0 17M12 3.5c-3 3.3-3 13.7 0 17"/>',
+  cubo: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
+  storia: '<path d="M3 12h18"/><circle cx="7" cy="12" r="2"/><circle cx="13" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><path d="M7 5v4M13 15v4M18 5v4"/>',
   piu: '<path d="M12 5v14M5 12h14"/>',
+  posta: '<path d="M3.5 6.5h17v11h-17z"/><path d="m3.5 7 8.5 6 8.5-6"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  foto: '<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/>',
+  impianti: '<path d="M13 2.5 5 13.5h6.5L10.5 21.5l8.5-11.5h-6.5z"/>',
+  involucro: '<path d="M2.5 11 12 3.5l9.5 7.5"/><path d="M5 9.5V20.5h14V9.5"/><path d="M5 14h14M9.5 20.5v-6.5M14.5 14v6.5"/>',
+  stanze: '<rect x="3.5" y="3.5" width="17" height="17"/><path d="M3.5 12h7v8.5M10.5 3.5V8M15 12h5.5M15 12v3"/>',
+  arredi: '<path d="M6 11V6.5A1.5 1.5 0 0 1 7.5 5h9A1.5 1.5 0 0 1 18 6.5V11"/><path d="M4 11h16v5H4zM6 16v3M18 16v3"/>',
+  lavori: '<path d="m14.5 6.5 3-3 3 3-3 3zM16 8l-9.5 9.5"/><path d="m4 20 2.5-2.5M9 4.5 4.5 9l3 3L12 7.5z"/>',
+  pratiche: '<path d="M7 3.5h10a1 1 0 0 1 1 1v15.5l-6-3-6 3V4.5a1 1 0 0 1 1-1z"/><path d="M9.5 8.5h5M9.5 12h5"/>',
 };
-const svg = (n, c = "") => `<svg class="sym ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
-const quadrato = (emoji, colore) => `<span class="sq" style="--c:${esc(colore || "#8e8e93")}">${esc(emoji || "•")}</span>`;
-const colSez = (s) => s.colore || "#8e8e93";
+const svg = (n, c = "") => `<svg class="sym ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICO[n] || ICO.doc}</svg>`;
+// colori delle categorie: tavolozza categoriale validata (6 posti, ordine fisso = ordine delle sezioni in casa.yaml)
+const colSez = (s) => `var(--s${((SEZ.indexOf(s) + 6) % 6) + 1})`;
+const icoSez = (s) => (ICO[s && s.id] ? s.id : "doc");
+const quadrato = (_icona, colore) => `<span class="sq" style="--c:${colore || "var(--sub)"}"></span>`;
+const fotoDi = (k) => { const f = (k.foto || [])[0]; return f ? url("foto/", typeof f === "string" ? f : f.file) : ""; };
+function copertina(s) {
+  if (s.copertina) return url("foto/", s.copertina);
+  for (const k of s.schede || []) { const f = fotoDi(k); if (f) return f; }
+  return "";
+}
 
-/* riga di lista in stile Impostazioni */
+/* riga di lista */
 const riga = (href, ic, t, sub, extra = "") =>
   `<a class="row" href="${href}">${ic ? `<span class="ic">${ic}</span>` : ""}<span class="t"><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span>${extra}<span class="chev"></span></a>`;
 const gruppo = (titolo, corpo, cls = "") => `<section class="grp ${cls}">${titolo ? `<h3>${titolo}</h3>` : ""}<div class="list">${corpo}</div></section>`;
+const blocco = (titolo, corpo, extra = "", cls = "") => `<section class="blocco ${cls}">${titolo ? `<div class="btesta"><h2>${titolo}</h2>${extra}</div>` : ""}${corpo}</section>`;
 
 function giorniDa(q) {
   if (!q) return null;
@@ -267,61 +289,12 @@ function statoScad(q) {
   if (g < 90) return '<span class="pill warn">A breve</span>';
   return "";
 }
-
-/* ---------- Casa ---------- */
 function suggerimenti() {
   if (Array.isArray(CASA.domande) && CASA.domande.length) return CASA.domande.slice(0, 8).map(String);
-  return tutteSchede().slice(0, 6).map(({ k }) => k.titolo); // senza «domande» in casa.yaml: i titoli delle prime schede
+  return tutteSchede().slice(0, 6).map(({ k }) => k.titolo);
 }
-function vHome() {
-  const manc = mancanoTutti().length, da = daApprovare().length;
-  const sc = scadenzeTutte().filter((x) => x.quando);
-  const pross = sc.find((x) => giorniDa(x.quando) >= 0) || sc[0];
-  const scadute = sc.filter((x) => giorniDa(x.quando) < 0).length;
-  let h = CASA.sottotitolo ? `<p class="lead">${esc(CASA.sottotitolo)}</p>` : "";
-  h += `<a class="campo" href="#/cerca">${svg("cerca")}<span>Chiedi o cerca: «misure dell'isola»</span></a>`;
-  h += `<div class="sugg">` + suggerimenti().map((q) => `<a href="#/cerca/${encodeURIComponent(q)}">${esc(q)}</a>`).join("") + `</div>`;
-  h += `<div class="widgets">`;
-  h += `<a class="w" href="#/scadenze"><span class="wt" style="color:var(--red)">${svg("scadenze")} Scadenze</span>`
-    + (pross ? `<b class="wbig">${esc(quando(pross.quando))}</b><span class="ws">${esc(pross.v.cosa)} · ${esc(pross.k.titolo)}</span>` : `<b class="wbig">Nessuna</b>`)
-    + (scadute ? `<span class="wbadge">${scadute} scadute</span>` : "") + `</a>`;
-  h += `<a class="w" href="#/dafare"><span class="wt" style="color:var(--orange)">${svg("dafare")} Da fare</span>`
-    + `<b class="wbig">${manc}</b><span class="ws">${da ? `<b style="color:var(--blue)">${da} da approvare</b> · ` : ""}informazioni da completare</span></a>`;
-  if (TOUR && !TOUR.errore) {
-    const f = TOUR.fasi[0], s = f && f.scene[0];
-    h += `<a class="w foto-w" href="#/tour" style="background-image:url('${s ? scenaMini(f.id, s.id) : ""}')"><span class="wt">${svg("tour")} Tour 360°</span><span class="ws">${(TOUR.fasi || []).reduce((n, f) => n + f.scene.length, 0)} foto immersive</span></a>`;
-  }
-  const ndoc = new Set(tutteSchede().flatMap(({ k }) => (k.documenti || []).map((d) => d.file))).size;
-  h += `<a class="w" href="#/documenti"><span class="wt" style="color:var(--indigo)">${svg("doc")} Documenti</span><b class="wbig">${ndoc}</b><span class="ws">manuali, progetti, certificati</span></a>`;
-  h += `</div>`;
-  h += gruppo("Categorie", SEZ.map((s) => riga(`#/s/${s.id}`, quadrato(s.icona, colSez(s)), esc(s.titolo), "", `<span class="val">${(s.schede || []).length || ""}${s.errore ? " ⚠️" : ""}</span>`)).join(""));
-  if (CASA.dati) h += gruppo("La casa", Object.entries(CASA.dati).map(([a, b]) => info(a, b)).join(""));
-  if (CASA.storia) h += `<section class="grp"><h3>Storia</h3><div class="testo">${md(CASA.storia)}</div></section>`;
-  if (CASA.collegamenti) h += gruppo("In Home Assistant", CASA.collegamenti.map((l) =>
-    `<a class="row" href="${esc(l.url)}" target="_top"><span class="t"><b>${esc(l.titolo)}</b></span><span class="ext">↗︎</span></a>`).join(""));
-  if (CASA.aggiornato) h += `<p class="piede">Aggiornato il ${dataIt(CASA.aggiornato)}</p>`;
-  return [CASA.titolo || "Casa", h, null];
-}
-
-/* riga «info» in stile Contatti: etichetta piccola sopra, valore sotto (selezionabile) */
 function info(a, b, r) {
   return `<div class="info"${r ? ` data-r="${esc(r)}"` : ""}><span class="lab">${esc(a)}</span><span class="val">${linkContatti(String(b ?? ""))}</span></div>`;
-}
-
-/* ---------- Sezione ---------- */
-function vSezione(id) {
-  const s = SEZ.find((x) => x.id === id);
-  if (!s) return ["Non trovata", `<p class="vuoto">Sezione inesistente.</p>`, true];
-  let h = s.errore ? `<div class="err">Errore nel file della sezione: ${esc(s.errore)}</div>` : "";
-  if (s.descrizione) h += `<p class="lead">${esc(s.descrizione)}</p>`;
-  if ((s.schede || []).length) h += gruppo("", s.schede.map((k) =>
-    riga(`#/s/${s.id}/${k.id}`, quadrato(k.icona, colSez(s)), esc(k.titolo), esc(k.sottotitolo || ""), (k.mancano || []).length ? `<span class="pill warn" title="informazioni mancanti">${k.mancano.length}</span>` : "")).join(""));
-  if (s.cronologia) h += gruppo("Cronologia", s.cronologia.map((c) =>
-    `<div class="row tl"><span class="data">${esc(dataIt(c.data))}</span><span class="t"><b>${esc(c.lavoro)}</b><small>${esc(c.ditta)}</small></span></div>`).join(""));
-  if (s.ditte) h += gruppo("Ditte e professionisti", s.ditte.map((d) =>
-    `<div class="row"><span class="t"><b>${esc(d.nome)}</b><small>${[d.referente, d.cosa].filter(Boolean).map(esc).join(" · ")}${d.contatti ? `<br>${linkContatti(d.contatti)}` : ""}</small></span></div>`).join(""));
-  if (s.mancano) h += listaMancano(s.mancano, s.id, null);
-  return [s.titolo, h, { href: "#/", label: "Casa" }];
 }
 function linkContatti(t) {
   return esc(t).replace(/(\+?\d[\d ]{7,}\d)/g, (n) => `<a href="tel:${n.replace(/ /g, "")}">${n}</a>`)
@@ -330,66 +303,297 @@ function linkContatti(t) {
 function listaMancano(arr, sid, kid) {
   return gruppo("Da completare", arr.map((m, i) => rigaManca(sid, kid, i, m)).join(""), "manca");
 }
+const estensione = (f) => (f.split(".").pop() || "").toUpperCase().slice(0, 4);
+function icDoc(f) { return `<span class="docic">${esc(estensione(f))}</span>`; }
+function rigaScad(v, q, dove) {
+  const sub = [dove, v.frequenza, v.ultima ? "ultima " + dataIt(v.ultima) : ""].filter(Boolean).map(esc).join(" · ");
+  return `<div class="row scad"><span class="t"><b>${esc(v.cosa)}</b><small>${sub}</small>${v.note ? `<small class="nota2">${esc(v.note)}</small>` : ""}</span><span class="quando">${q ? `<b>${esc(quando(q))}</b><small>${esc(dataIt(q))}</small>` : `<small>senza data</small>`}${statoScad(q)}</span></div>`;
+}
+function stat(s) {
+  const sc = s.schede || [];
+  const n = (f) => sc.reduce((t, k) => t + (k[f] || []).length, 0);
+  return { schede: sc.length, foto: n("foto"), doc: n("documenti"), manca: n("mancano") + (s.mancano || []).length };
+}
+const numeri = (st) => `<div class="numeri"><span><b>${st.schede}</b> schede</span><span><b>${st.foto}</b> foto</span><span><b>${st.doc}</b> documenti</span>${st.manca ? `<span class="m"><b>${st.manca}</b> da completare</span>` : ""}</div>`;
+
+/* ---------- grafici (SVG fatto a mano, con tooltip) ---------- */
+const mese = (d) => { const [y, m] = String(d).split("-"); return +y * 12 + (+(m || 1)) - 1; };
+const meseIt = (m) => ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"][m % 12] + " " + Math.floor(m / 12);
+function larghezzaGrafico() { return Math.max(640, Math.min(1180, innerWidth - (innerWidth > 1000 ? 340 : 40))); }
+// corsie orizzontali nel tempo: una corsia per categoria, un punto per evento
+function corsie(voci, lanes, opz = {}) {
+  if (!voci.length) return "";
+  let a = Math.min(...voci.map((v) => mese(v.d))), b = Math.max(...voci.map((v) => mese(v.d)));
+  if (opz.oggi) { a = Math.min(a, mese(oggi)); b = Math.max(b, mese(oggi)); }
+  a = Math.floor(a / 12) * 12; b = Math.ceil((b + 1) / 12) * 12;
+  const W = larghezzaGrafico(), L = 170, R = 14, top = 28, lh = 44, H = top + lanes.length * lh + 4;
+  const x = (m) => L + ((m - a) / (b - a)) * (W - L - R);
+  let s = `<svg class="corsie" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opz.label || "")}">`;
+  for (let m = a; m <= b; m += 12) {
+    s += `<line class="griglia" x1="${x(m)}" x2="${x(m)}" y1="${top - 6}" y2="${H}"/>`;
+    if (m < b) s += `<text class="anno" x="${x(m) + 6}" y="${top - 12}">${m / 12}</text>`;
+  }
+  if (opz.oggi) s += `<line class="oggi" x1="${x(mese(oggi))}" x2="${x(mese(oggi))}" y1="${top - 6}" y2="${H}"/><text class="anno oggi-t" x="${x(mese(oggi)) - 4}" y="${top - 12}" text-anchor="end">oggi</text>`;
+  const pila = {};
+  lanes.forEach((ln, i) => {
+    const y = top + i * lh + lh / 2;
+    s += `<line class="corsia" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/>`
+      + `<rect x="0" y="${y - 5}" width="10" height="10" rx="2" fill="${ln.col}"/><text class="lane" x="18" y="${y + 4.5}">${esc(ln.titolo)}${ln.n != null ? ` <tspan class="n">${ln.n}</tspan>` : ""}</text>`;
+  });
+  for (const v of voci) {
+    const i = lanes.findIndex((l) => l.id === v.lane);
+    if (i < 0) continue;
+    const k = v.lane + mese(v.d), j = (pila[k] = (pila[k] || 0) + 1) - 1;
+    const cx = x(mese(v.d) + 0.5), cy = top + i * lh + lh / 2 + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 7;
+    s += `<a href="${v.href || "#/cronologia"}" data-tip="${esc(v.tip)}"><circle class="hit" cx="${cx}" cy="${cy}" r="13"/><circle class="punto" cx="${cx}" cy="${cy}" r="6.5" fill="${lanes[i].col}"/></a>`;
+  }
+  return `<div class="grafico">${s}</svg></div>`;
+}
+// scala della classe energetica, prima e dopo
+function classeEnergetica() {
+  const t = String((CASA.dati || {})["Classe energetica"] || "");
+  const K = ["A4", "A3", "A2", "A1", "B", "C", "D", "E", "F", "G"];
+  const dopo = t.match(/^\s*(A[1-4]|[B-G])\s*[—-]\s*([\d.,]+)/), prima = t.match(/prima[^:]*:\s*(A[1-4]|[B-G])\s*[—-]\s*([\d.,]+)/i);
+  if (!dopo) return "";
+  const COL = { A4: "#0b7a3e", A3: "#1f8b41", A2: "#38a046", A1: "#5cb247", B: "#9cc93b", C: "#d7d62a", D: "#f2c21b", E: "#f0962a", F: "#e8612b", G: "#d6302c" };
+  const seg = K.map((c) => `<div class="cl${c === dopo[1] ? " dopo" : ""}${prima && c === prima[1] ? " prima" : ""}" style="--k:${COL[c]}">${c}`
+    + (c === dopo[1] ? `<span class="seg-et">dopo · ${esc(dopo[2])}</span>` : "") + (prima && c === prima[1] ? `<span class="seg-et">prima · ${esc(prima[2])}</span>` : "") + `</div>`).join("");
+  return `<div class="energia"><div class="et-lab">Classe energetica <small>kWh/m²·anno</small></div><div class="scala">${seg}</div></div>`;
+}
+// barre in tabella: quanto c'è per categoria
+function tabellaDoc() {
+  const st = SEZ.map((s) => ({ s, ...stat(s) }));
+  const mx = (f) => Math.max(1, ...st.map((x) => x[f]));
+  const bar = (v, m, col) => `<span class="barra-c"><i style="width:${(v / m) * 100}%;background:${col}"></i></span><b>${v}</b>`;
+  return `<table class="tab-doc"><thead><tr><th>Categoria</th><th>Schede</th><th>Foto</th><th>Documenti</th><th>Da completare</th></tr></thead><tbody>`
+    + st.map((x) => `<tr><td><a href="#/s/${x.s.id}"><span class="sq" style="--c:${colSez(x.s)}"></span>${esc(x.s.titolo)}</a></td><td class="num">${x.schede}</td>`
+      + `<td>${bar(x.foto, mx("foto"), colSez(x.s))}</td><td>${bar(x.doc, mx("doc"), colSez(x.s))}</td><td class="num">${x.manca ? `<span class="pall"></span>${x.manca}` : "—"}</td></tr>`).join("")
+    + `</tbody></table>`;
+}
+function cronologiaTutta() {
+  const out = [];
+  for (const s of SEZ) for (const c of s.cronologia || []) out.push({ c, s });
+  out.sort((a, b) => String(a.c.data).localeCompare(String(b.c.data)));
+  return out;
+}
+function graficoLavori() {
+  const cr = cronologiaTutta();
+  if (!cr.length) return "";
+  const per = {};
+  for (const { c } of cr) per[c.area || "_"] = (per[c.area || "_"] || 0) + 1;
+  const lanes = SEZ.filter((s) => per[s.id]).map((s) => ({ id: s.id, titolo: s.titolo, col: colSez(s), n: per[s.id] }));
+  if (per._) lanes.push({ id: "_", titolo: "Altro", col: "var(--sub)", n: per._ });
+  return corsie(cr.map(({ c }) => ({ lane: c.area || "_", d: c.data, tip: `${dataIt(c.data)} · ${c.lavoro} — ${c.ditta || ""}`, href: "#/cronologia" })), lanes, { label: "Cronologia dei lavori per categoria" });
+}
+
+/* ---------- Panoramica ---------- */
+function vHome() {
+  let h = `<div class="intesta"><div><div class="kicker">Memoria della casa</div><h1 class="titolo">${esc(CASA.titolo || "Casa")}</h1>${CASA.sottotitolo ? `<p class="sub">${esc(CASA.sottotitolo)}</p>` : ""}</div>`
+    + `<div class="aggiornato">Aggiornato il ${dataIt(CASA.aggiornato)}</div></div>`;
+  // modello 3D + scheda della casa
+  const m3 = CASA.modello_3d;
+  h += `<div class="hero${m3 ? "" : " senza3d"}">`;
+  if (m3) h += `<div class="carta m3d-carta"><div id="m3d" class="m3d" data-auto="1"></div><div class="m3d-barra"><span class="kicker">${svg("cubo")} ${esc(m3.titolo || "Modello 3D")}</span><a class="chip" href="#/modello">Apri a tutto schermo</a></div></div>`;
+  const dati = Object.entries(CASA.dati || {}).filter(([a]) => !/classe energetica/i.test(a));
+  h += `<div class="carta scheda-casa">${classeEnergetica()}<div class="fatti">${dati.slice(0, 7).map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("")}</div>`
+    + (dati.length > 7 ? `<details class="altri"><summary>Altri dati (${dati.length - 7})</summary><div class="fatti">${dati.slice(7).map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("")}</div></details>` : "") + `</div></div>`;
+  h += `<div class="chiedi"><span class="kicker">Chiedi alla casa</span>${suggerimenti().map((q) => `<a href="#/cerca/${encodeURIComponent(q)}">${esc(q)}</a>`).join("")}</div>`;
+  // categorie
+  h += blocco("Categorie", `<div class="cat-griglia">` + SEZ.map((s) => {
+    const img = copertina(s), st = stat(s);
+    return `<a class="cat" href="#/s/${s.id}" style="--c:${colSez(s)}"><div class="cop"${img ? ` style="background-image:url('${img}')"` : ""}>${img ? "" : svg(icoSez(s), "grande")}</div>`
+      + `<div class="corpo"><h3>${esc(s.titolo)}${s.errore ? " ⚠️" : ""}</h3><p>${esc(s.descrizione || "")}</p>${numeri(st)}</div></a>`;
+  }).join("") + `</div>`);
+  const gl = graficoLavori();
+  if (gl) h += blocco("Cronologia dei lavori", gl, `<a class="chip" href="#/cronologia">Elenco completo</a>`);
+  const sc = scadenzeTutte().filter((x) => x.quando).slice(0, 6);
+  h += `<div class="due-col">` + blocco("Prossime scadenze", sc.length ? `<div class="list">${sc.map((x) => `<a href="#/s/${x.sez.id}/${x.k.id}" class="plain">${rigaScad(x.v, x.quando, x.k.titolo)}</a>`).join("")}</div>` : `<p class="vuoto">Nessuna scadenza.</p>`, `<a class="chip" href="#/scadenze">Tutte</a>`)
+    + blocco("Documentazione per categoria", tabellaDoc(), `<a class="chip" href="#/dafare">Da completare</a>`) + `</div>`;
+  if (CASA.storia) h += blocco("Storia", `<div class="testo">${md(CASA.storia)}</div>`);
+  if (CASA.collegamenti) h += blocco("In Home Assistant", `<div class="list">${CASA.collegamenti.map((l) => `<a class="row" href="${esc(l.url)}" target="_top"><span class="t"><b>${esc(l.titolo)}</b></span><span class="ext">↗︎</span></a>`).join("")}</div>`);
+  return [CASA.titolo || "Casa", h, null, { senzaTitolo: true, briciole: [] }];
+}
+
+/* ---------- Categoria ---------- */
+function vSezione(id) {
+  const s = SEZ.find((x) => x.id === id);
+  if (!s) return ["Non trovata", `<p class="vuoto">Sezione inesistente.</p>`, true];
+  const img = copertina(s), st = stat(s);
+  let h = `<header class="banner" style="--c:${colSez(s)}"><div class="bimg"${img ? ` style="background-image:url('${img}')"` : ""}>${img ? "" : svg(icoSez(s), "grande")}</div>`
+    + `<div class="btxt"><div class="kicker">Categoria</div><h1 class="titolo">${esc(s.titolo)}</h1>${s.descrizione ? `<p class="sub">${esc(s.descrizione)}</p>` : ""}${numeri(st)}</div></header>`;
+  if (s.errore) h += `<div class="err">Errore nel file della sezione: ${esc(s.errore)}</div>`;
+  if ((s.schede || []).length) h += blocco("Schede", `<div class="schede-griglia">` + s.schede.map((k) => {
+    const f = fotoDi(k), nf = (k.foto || []).length, nd = (k.documenti || []).length, nm = (k.mancano || []).length;
+    return `<a class="sk" href="#/s/${s.id}/${k.id}" style="--c:${colSez(s)}"><div class="sk-img"${f ? ` style="background-image:url('${f}')"` : ""}>${f ? "" : svg(icoSez(s), "grande")}</div>`
+      + `<div class="sk-c"><h3>${esc(k.titolo)}</h3>${k.sottotitolo ? `<p>${esc(k.sottotitolo)}</p>` : ""}<div class="sk-n">${nf ? `<span>${svg("foto")} ${nf}</span>` : ""}${nd ? `<span>${svg("doc")} ${nd}</span>` : ""}${nm ? `<span class="m">${nm} da completare</span>` : ""}</div></div></a>`;
+  }).join("") + `</div>`);
+  if (s.cronologia) h += blocco("Cronologia", graficoLavori() + elencoLavori(s.cronologia.map((c) => ({ c, s }))));
+  if (s.ditte) h += blocco("Ditte e professionisti", `<table class="tab"><thead><tr><th>Ditta</th><th>Cosa ha fatto</th><th>Contatti</th></tr></thead><tbody>`
+    + s.ditte.map((d) => `<tr><td><b>${esc(d.nome)}</b>${d.referente ? `<small>${esc(d.referente)}</small>` : ""}</td><td>${esc(d.cosa || "")}</td><td>${d.contatti ? linkContatti(d.contatti) : ""}</td></tr>`).join("") + `</tbody></table>`);
+  if (s.mancano) h += listaMancano(s.mancano, s.id, null);
+  return [s.titolo, h, true, { senzaTitolo: true, briciole: [[s.titolo]] }];
+}
+function elencoLavori(cr) {
+  const anni = {};
+  for (const x of cr) (anni[String(x.c.data).slice(0, 4)] = anni[String(x.c.data).slice(0, 4)] || []).push(x);
+  return Object.keys(anni).sort().map((a) => `<div class="anno-l"><h3>${a}</h3><div class="list">` + anni[a].map(({ c }) => {
+    const sa = SEZ.find((s) => s.id === c.area);
+    return `<div class="row tl"><span class="data">${esc(dataIt(c.data).replace(/ \d{4}$/, ""))}</span><span class="sq" style="--c:${sa ? colSez(sa) : "var(--sub)"}" title="${esc(sa ? sa.titolo : "")}"></span><span class="t"><b>${esc(c.lavoro)}</b><small>${esc(c.ditta || "")}${sa ? " · " + esc(sa.titolo) : ""}</small></span></div>`;
+  }).join("") + `</div></div>`).join("");
+}
+function vCronologia() {
+  const cr = cronologiaTutta();
+  return ["Cronologia dei lavori", `<p class="sub">${cr.length} interventi, dal più vecchio al più recente. Passa sopra un punto per i dettagli.</p>` + blocco("", graficoLavori()) + elencoLavori(cr), true];
+}
 
 /* ---------- Scheda ---------- */
 function vScheda(sid, kid, evid) {
   const s = SEZ.find((x) => x.id === sid), k = s && (s.schede || []).find((x) => x.id === kid);
   if (!k) return ["Non trovata", `<p class="vuoto">Scheda inesistente.</p>`, true];
-  let h = `<div class="testa">${quadrato(k.icona, colSez(s))}<div>${k.sottotitolo ? `<p>${esc(k.sottotitolo)}</p>` : ""}</div></div>`;
-  const base = [["Dove", k.dove, "dove"], ["Quando", k.quando, "quando"], ["Chi", k.chi, "chi"]].filter((x) => x[1]);
-  if (base.length) h += gruppo("", base.map(([a, b, r]) => info(a, b, r)).join(""));
-  if (k.dati) h += gruppo("Dati", Object.entries(k.dati).map(([a, b]) => info(a, b, "d:" + a)).join(""));
-  if (k.testo) h += `<section class="grp" data-r="testo"><h3>Note</h3><div class="testo">${md(k.testo)}</div></section>`;
-  if (k.foto && k.foto.length) h += `<section class="grp"><h3>Foto <span class="n">${k.foto.length}</span></h3><div class="foto">` + k.foto.map((f) => {
+  let h = `<header class="testata" style="--c:${colSez(s)}"><div class="kicker"><span class="sq" style="--c:${colSez(s)}"></span><a href="#/s/${sid}">${esc(s.titolo)}</a></div><h1 class="titolo">${esc(k.titolo)}</h1>${k.sottotitolo ? `<p class="sub">${esc(k.sottotitolo)}</p>` : ""}</header>`;
+  let a = "", b = "";
+  const breve = [["Dove", k.dove, "dove"], ["Quando", k.quando, "quando"], ["Chi", k.chi, "chi"]].filter((x) => x[1]);
+  if (breve.length) a += `<div class="breve">${breve.map(([l, v, r]) => `<div data-r="${r}"><span>${l}</span><b>${linkContatti(String(v))}</b></div>`).join("")}</div>`;
+  if (k.dati) a += blocco("Dati tecnici", `<table class="dati">${Object.entries(k.dati).map(([l, v]) => `<tr data-r="${esc("d:" + l)}"><th>${esc(l)}</th><td>${linkContatti(String(v ?? ""))}</td></tr>`).join("")}</table>`);
+  if (k.testo) a += `<section class="blocco" data-r="testo"><div class="btesta"><h2>Note</h2></div><div class="testo">${md(k.testo)}</div></section>`;
+  if (k.manutenzione) a += blocco("Manutenzione e scadenze", `<div class="list">${k.manutenzione.map((v) => rigaScad(v, prossima(v))).join("")}</div>`);
+  if (k.mancano) a += listaMancano(k.mancano, sid, kid);
+  if (k.foto && k.foto.length) b += blocco(`Foto <span class="n">${k.foto.length}</span>`, `<div class="mosaico">` + k.foto.map((f, i) => {
     const p = typeof f === "string" ? { file: f } : f;
-    return `<a href="${vedi("foto/", p.file)}/${encodeURIComponent(sid + "~" + kid)}" title="${esc(p.titolo || "")}"><img loading="lazy" src="${url("foto/", p.file)}" alt="${esc(p.titolo || "")}"></a>`;
-  }).join("") + `</div></section>`;
-  if (k.documenti) h += gruppo("Documenti", k.documenti.map((d) =>
-    riga(vedi("documenti/", d.file), `<span class="docic">${esc(estensione(d.file))}</span>`, esc(d.titolo), esc(d.file.split("/").pop()))).join(""));
-  if (k.manutenzione) h += gruppo("Manutenzione", k.manutenzione.map((v) => rigaScad(v, prossima(v))).join(""));
-  if (k.link) h += gruppo("In Home Assistant", k.link.map((l) =>
-    `<a class="row" href="${esc(l.url)}" target="_top"><span class="t"><b>${esc(l.titolo)}</b></span><span class="ext">↗︎</span></a>`).join(""));
-  if (k.mancano) h += listaMancano(k.mancano, sid, kid);
-  return [k.titolo, h, { href: `#/s/${sid}`, label: s.titolo }, { evid }];
-}
-const estensione = (f) => (f.split(".").pop() || "").toUpperCase().slice(0, 4);
-function icDoc(f) {
-  const e = f.split(".").pop().toLowerCase();
-  return { pdf: "📕", jpg: "🖼️", jpeg: "🖼️", png: "🖼️", mp4: "🎞️", dwg: "📐", xlsx: "📊" }[e] || "📄";
-}
-function rigaScad(v, q, dove) {
-  const sub = [dove, v.frequenza, v.ultima ? "ultima " + dataIt(v.ultima) : ""].filter(Boolean).map(esc).join(" · ");
-  return `<div class="row scad"><span class="t"><b>${esc(v.cosa)}</b><small>${sub}</small>${v.note ? `<small class="nota2">${esc(v.note)}</small>` : ""}</span><span class="quando">${q ? `<b>${esc(quando(q))}</b><small>${esc(dataIt(q))}</small>` : `<small>senza data</small>`}${statoScad(q)}</span></div>`;
+    return `<a class="${i === 0 ? "prima" : ""}" href="${vedi("foto/", p.file)}/${encodeURIComponent(sid + "~" + kid)}" data-tip="${esc(p.titolo || "")}"><img loading="lazy" src="${url("foto/", p.file)}" alt="${esc(p.titolo || "")}"></a>`;
+  }).join("") + `</div>`);
+  if (k.documenti) b += blocco("Documenti", `<div class="list">${k.documenti.map((d) => riga(vedi("documenti/", d.file), icDoc(d.file), esc(d.titolo), esc(d.file.split("/").pop()))).join("")}</div>`);
+  if (k.link) b += blocco("In Home Assistant", `<div class="list">${k.link.map((l) => `<a class="row" href="${esc(l.url)}" target="_top"><span class="t"><b>${esc(l.titolo)}</b></span><span class="ext">↗︎</span></a>`).join("")}</div>`);
+  h += `<div class="scheda-cols"><div class="col-a">${a || `<p class="vuoto">Nessun dato.</p>`}</div>${b ? `<aside class="col-b">${b}</aside>` : ""}</div>`;
+  return [k.titolo, h, { href: `#/s/${sid}`, label: s.titolo }, { evid, senzaTitolo: true, briciole: [[s.titolo, `#/s/${sid}`], [k.titolo]] }];
 }
 
 /* ---------- Scadenze ---------- */
 function vScadenze() {
   const sc = scadenzeTutte();
+  const conData = sc.filter((x) => x.quando);
+  const lanes = SEZ.filter((s) => conData.some((x) => x.sez === s)).map((s) => ({ id: s.id, titolo: s.titolo, col: colSez(s), n: conData.filter((x) => x.sez === s).length }));
+  let h = conData.length ? blocco("", corsie(conData.map((x) => ({ lane: x.sez.id, d: x.quando.slice(0, 7), tip: `${dataIt(x.quando)} · ${x.v.cosa} — ${x.k.titolo} (${quando(x.quando)})`, href: `#/s/${x.sez.id}/${x.k.id}` })), lanes, { oggi: true, label: "Scadenze nel tempo" })) : "";
   const gruppi = [["Scadute", (x) => x.quando && giorniDa(x.quando) < 0], ["Nei prossimi 3 mesi", (x) => x.quando && giorniDa(x.quando) >= 0 && giorniDa(x.quando) < 90],
     ["Più avanti", (x) => x.quando && giorniDa(x.quando) >= 90], ["Senza data", (x) => !x.quando]];
-  let h = "";
   for (const [t, f] of gruppi) {
     const l = sc.filter(f);
     if (l.length) h += gruppo(t, l.map((x) => `<a href="#/s/${x.sez.id}/${x.k.id}" class="plain">${rigaScad(x.v, x.quando, x.k.titolo)}</a>`).join(""));
   }
-  return ["Scadenze", h || `<p class="vuoto">Nessuna scadenza.</p>`, null];
+  return ["Scadenze e manutenzioni", h || `<p class="vuoto">Nessuna scadenza.</p>`, true];
 }
 
-/* ---------- Da fare (cosa manca + proposte) ---------- */
+/* ---------- Da completare (cosa manca + proposte) ---------- */
 function vDaFare() {
   const tutti = mancanoTutti(), da = daApprovare();
   let h = `<div class="azioni-top">`
     + `<a class="btn" href="#/rispondi">${svg("piu")} Aggiungi un'informazione</a>`
     + `<a class="btn sec" href="#/proposte">Risposte e proposte${da.length ? ` <span class="pill blue">${da.length}</span>` : ""}</a></div>`;
-  if (da.length) h += gruppo("Da approvare", da.map((p) => riga("#/proposte", `<span class="sq" style="--c:#0a84ff">${p.tipo === "domanda" ? "?" : "✎"}</span>`, esc(p.titolo || "Proposta"), dataIt((p.creata || "").slice(0, 10)))).join(""));
-  h += `<p class="lead">${tutti.length} informazioni da completare. Tocca «Rispondi» e scrivi quello che sai, anche con una foto.</p>`;
+  if (da.length) h += gruppo("Da approvare", da.map((p) => riga("#/proposte", "", esc(p.titolo || "Proposta"), dataIt((p.creata || "").slice(0, 10)))).join(""));
+  h += `<p class="sub">${tutti.length} informazioni da completare. «Rispondi» e scrivi quello che sai, anche con una foto: Claude prepara la modifica e tu la approvi.</p>`;
   for (const s of SEZ) {
     const qui = tutti.filter((x) => x.sez === s);
     if (!qui.length) continue;
-    h += gruppo(esc(s.titolo), qui.map((x) =>
+    h += gruppo(`<span class="sq" style="--c:${colSez(s)}"></span>${esc(s.titolo)} <span class="n">${qui.length}</span>`, qui.map((x) =>
       rigaManca(s.id, x.k && x.k.id, (x.k ? x.k.mancano : s.mancano).indexOf(x.m), x.m, [x.k ? `#/s/${s.id}/${x.k.id}` : `#/s/${s.id}`, x.k ? x.k.titolo : s.titolo])).join(""), "manca");
   }
-  return ["Da fare", h, null];
+  return ["Da completare", h, true];
+}
+
+/* ---------- Modello 3D ---------- */
+function vModello() {
+  const m3 = CASA.modello_3d;
+  if (!m3) return ["Modello 3D", `<p class="vuoto">Nessun modello 3D in casa.yaml (modello_3d).</p>`, true];
+  return [m3.titolo || "Modello 3D", `<p class="sub">${esc(m3.descrizione || "Trascina per ruotare, rotella o due dita per lo zoom, tasto destro o tre dita per spostare. Passa sopra a stanze e oggetti per il nome.")}</p>`
+    + `<div class="carta m3d-carta grande"><div id="m3d" class="m3d"></div><div class="m3d-barra"><button class="chip" data-vista="3d" type="button">Vista 3D</button><button class="chip" data-vista="pianta" type="button">Pianta</button><button class="chip" data-vista="ruota" type="button">Rotazione</button><a class="chip" href="${C + esc(m3.file)}" download>Scarica il modello (.glb)</a></div></div>`
+    + (m3.note ? `<div class="testo">${md(m3.note)}</div>` : ""), true];
+}
+const NOMI3D = { Floor_Kitchen: "Cucina", Floor_Living_Room: "Soggiorno", Floor_Bedroom: "Camera", Floor_Bathroom: "Bagno", Floor_Dining: "Pranzo",
+  Wall: "Parete", Joint: "Parete", Window: "Finestra", Door: "Porta", Opening: "Apertura", bed: "Letto", sofa: "Divano", table_dining: "Tavolo da pranzo", table: "Tavolino",
+  chair: "Sedia", toilet: "WC", sink: "Lavabo", oven: "Forno", television: "TV", storage_cabinet: "Mobile", storage_shelf: "Scaffale", stairs: "Scala",
+  refrigerator: "Frigorifero", washer: "Lavatrice", dishwasher: "Lavastoviglie", bathtub: "Vasca", fireplace: "Camino" };
+const nome3d = (n) => { const k = Object.keys(NOMI3D).filter((x) => n.startsWith(x)).sort((a, b) => b.length - a.length)[0]; return k ? NOMI3D[k] : ""; };
+let m3dStop = null;
+async function avvia3d(box) {
+  const m3 = CASA.modello_3d;
+  try {
+    const THREE = await import("three");
+    const [{ GLTFLoader }, { OrbitControls }] = await Promise.all([import("./lib/three-extra/GLTFLoader.js"), import("./lib/three-extra/OrbitControls.js")]);
+    if (!box.isConnected) return;
+    const scuro = matchMedia("(prefers-color-scheme: dark)").matches;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setSize(box.clientWidth, box.clientHeight);
+    box.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(32, box.clientWidth / box.clientHeight, 0.1, 500);
+    scene.add(new THREE.HemisphereLight(0xffffff, scuro ? 0x333333 : 0xc8c0b0, scuro ? 1.3 : 1.7));
+    const sole = new THREE.DirectionalLight(0xffffff, 1.5); sole.position.set(8, 14, 6); scene.add(sole);
+    box.insertAdjacentHTML("beforeend", `<p class="m3d-caric">Carico il modello…</p>`);
+    const gltf = await new GLTFLoader().loadAsync(C + m3.file);
+    box.querySelector(".m3d-caric")?.remove();
+    const root = gltf.scene, pick = [];
+    const COL = { muro: scuro ? 0xd9d4ca : 0xf5f2ec, pav: 0xd6bf98, bagno: 0xbfcdd1, fin: 0x8fc3e8, porta: 0xa9855a, ogg: scuro ? 0x8c867c : 0xc4bcae };
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      const n = o.name || "";
+      let c = COL.ogg, op = 1;
+      if (/^(Wall|Joint)/.test(n)) c = COL.muro;
+      else if (/^Floor_Bathroom/.test(n)) c = COL.bagno;
+      else if (/^Floor/.test(n)) c = COL.pav;
+      else if (/^Window/.test(n)) { c = COL.fin; op = 0.45; }
+      else if (/^(Door|Opening)/.test(n)) c = COL.porta;
+      o.material = new THREE.MeshStandardMaterial({ color: c, roughness: 0.92, metalness: 0, transparent: op < 1, opacity: op, side: THREE.DoubleSide });
+      if (op === 1) o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 25), new THREE.LineBasicMaterial({ color: scuro ? 0x111111 : 0x3d3a35, transparent: true, opacity: 0.28 })));
+      if (nome3d(n)) pick.push(o);
+    });
+    scene.add(root);
+    const bb = new THREE.Box3().setFromObject(root), centro = bb.getCenter(new THREE.Vector3()), dim = bb.getSize(new THREE.Vector3());
+    const ctl = new OrbitControls(cam, renderer.domElement);
+    ctl.target.copy(centro); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI / 2.05; ctl.autoRotateSpeed = 0.7;
+    ctl.autoRotate = !!box.dataset.auto;
+    const d = Math.max(dim.x, dim.z);
+    const vista = (tipo) => {
+      if (tipo === "pianta") cam.position.set(centro.x, centro.y + d * 1.9, centro.z + 0.001);
+      else cam.position.set(centro.x + d * 0.75, centro.y + d * 1.05, centro.z + d * 1.15);
+      ctl.target.copy(centro); ctl.update();
+    };
+    vista("3d");
+    renderer.domElement.addEventListener("pointerdown", () => { ctl.autoRotate = false; });
+    box.parentElement.querySelectorAll("[data-vista]").forEach((b) => b.onclick = () => { if (b.dataset.vista === "ruota") ctl.autoRotate = !ctl.autoRotate; else { ctl.autoRotate = false; vista(b.dataset.vista); } });
+    // etichette delle stanze (pavimenti con un nome) e nome dell'oggetto sotto il puntatore
+    const etich = [];
+    for (const o of pick.filter((o) => /^Floor/.test(o.name) && nome3d(o.name))) {
+      const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+      const el = document.createElement("span"); el.className = "m3d-et"; el.textContent = nome3d(o.name); box.appendChild(el); etich.push([el, c]);
+    }
+    const tip = document.createElement("span"); tip.className = "m3d-tip"; tip.hidden = true; box.appendChild(tip);
+    const ray = new THREE.Raycaster(), pt = new THREE.Vector2();
+    renderer.domElement.addEventListener("pointermove", (e) => {
+      const r = renderer.domElement.getBoundingClientRect();
+      pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(pt, cam);
+      const hit = ray.intersectObjects(pick, false).find((h) => !/^(Wall|Joint)/.test(h.object.name)) ;
+      tip.hidden = !hit;
+      if (hit) { tip.textContent = nome3d(hit.object.name); tip.style.left = e.clientX - r.left + 12 + "px"; tip.style.top = e.clientY - r.top + 12 + "px"; }
+    });
+    renderer.domElement.addEventListener("pointerleave", () => { tip.hidden = true; });
+    const ro = new ResizeObserver(() => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); });
+    ro.observe(box);
+    let vivo = true;
+    const v = new THREE.Vector3();
+    (function giro() {
+      if (!vivo || !box.isConnected) { stop(); return; }
+      ctl.update(); renderer.render(scene, cam);
+      const w = box.clientWidth, h = box.clientHeight;
+      for (const [el, c] of etich) { v.copy(c).project(cam); el.style.transform = `translate(${(v.x * 0.5 + 0.5) * w}px,${(-v.y * 0.5 + 0.5) * h}px) translate(-50%,-50%)`; el.hidden = v.z > 1; }
+      requestAnimationFrame(giro);
+    })();
+    function stop() { vivo = false; ro.disconnect(); ctl.dispose(); renderer.dispose(); }
+    m3dStop = stop;
+  } catch (e) {
+    box.innerHTML = `<div class="err">Non riesco a mostrare il modello 3D (${esc(e.message || e)}).</div>`;
+  }
 }
 
 /* ---------- Cerca e rispondi (stile Spotlight) ---------- */
@@ -431,7 +635,7 @@ function indice() {
     add({ tipo: "scheda", testo: k.titolo + " " + (k.sottotitolo || ""), contesto: ctx, titolo, href, fonte, ic, k, sez });
     for (const [lab, val, r] of [["Dove", k.dove, "dove"], ["Quando", k.quando, "quando"], ["Chi", k.chi, "chi"]]) if (val) add({ tipo: "dato", lab, val: String(val), testo: String(val), contesto: ctx, titolo, href: href + "/" + encodeURIComponent(r), fonte, ic, campo: r });
     for (const [lab, val] of Object.entries(k.dati || {})) add({ tipo: "dato", lab, val: String(val), testo: String(val), contesto: ctx, titolo, href: href + "/" + encodeURIComponent("d:" + lab), fonte, ic });
-    for (const fr of String(k.testo || "").replace(/\*\*/g, "").split(/\n+|(?<=[.;])\s+(?=[A-ZÀ-Ü«])/)) if (fr.trim().length > 3) add({ tipo: "testo", testo: fr.replace(/^[-*]\s*/, "").trim(), contesto: ctx, titolo, href: href + "/testo", fonte, ic });
+    for (const fr of String(k.testo || "").replace(/\*\*/g, "").replace(/([.;])\s+(?=[A-ZÀ-Ü«])/g, "$1\n").split(/\n+/)) if (fr.trim().length > 3) add({ tipo: "testo", testo: fr.replace(/^[-*]\s*/, "").trim(), contesto: ctx, titolo, href: href + "/testo", fonte, ic });
     for (const v of k.manutenzione || []) add({ tipo: "scad", lab: v.cosa, val: [quando(prossima(v)), v.frequenza].filter(Boolean).join(" · "), testo: `${v.cosa} ${v.frequenza || ""} ${v.note || ""}`, contesto: ctx + " manutenzione scadenza", titolo, href, fonte, ic, q: prossima(v) });
     for (const d of k.documenti || []) add({ tipo: "doc", testo: d.titolo, contesto: ctx, titolo, href: vedi("documenti/", d.file), fonte, ic: `<span class="docic">${esc(estensione(d.file))}</span>` });
     for (const f of k.foto || []) if (typeof f !== "string" && f.titolo) add({ tipo: "foto", testo: f.titolo, contesto: ctx, titolo, href: vedi("foto/", f.file) + "/" + encodeURIComponent(sez.id + "~" + k.id), fonte, img: url("foto/", f.file) });
@@ -520,12 +724,6 @@ function risultati(q) {
   if (!h) h = `<p class="vuoto">Nessun risultato per «${esc(q)}».</p>`;
   return h;
 }
-function vCerca(q) {
-  q = q || "";
-  const h = `<label class="campo vero">${svg("cerca")}<input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Chiedi o cerca" value="${esc(q)}"></label><div id="ris">${risultati(q)}</div>`;
-  return ["Cerca", h, null, { cerca: true }];
-}
-
 /* ---------- aggiungi una risposta a una domanda libera ---------- */
 function vAggiungi(domanda) {
   const [t, h, b] = vRispondi();
@@ -686,21 +884,22 @@ async function avviaTour(box) {
   } catch (e) { box.innerHTML = `<div class="err">Non riesco ad aprire il visore 360° (${esc(e.message || e)}).</div>`; }
 }
 
-/* ---------- navigazione: titolo grande, barra in alto, tab in basso ---------- */
-const TAB = { "": "casa", s: "casa", doc: "casa", tour: "casa", documenti: "casa", cerca: "cerca", scadenze: "scadenze",
-  dafare: "dafare", mancano: "dafare", rispondi: "dafare", proposte: "dafare", aggiungi: "dafare" };
-function tabbar(attiva) {
+/* ---------- navigazione: barra laterale, briciole, ricerca in alto ---------- */
+function navLaterale(r0, r1) {
+  const voce = (href, ic, t, on, extra = "") => `<a href="${href}" class="${on ? "on" : ""}">${ic}<span>${t}</span>${extra}</a>`;
   const n = mancanoTutti().length, da = daApprovare().length;
-  const t = (id, href, ic, lab, badge) => `<a href="${href}" class="${attiva === id ? "on" : ""}">${svg(ic)}${badge ? `<i>${badge}</i>` : ""}<span>${lab}</span></a>`;
-  return t("casa", "#/", "casa", "Casa") + t("cerca", "#/cerca", "cerca", "Cerca") + t("scadenze", "#/scadenze", "scadenze", "Scadenze")
-    + t("dafare", "#/dafare", "dafare", "Da fare", da || (n > 99 ? "99+" : n) || "");
-}
-function indietro(back) {
-  if (!back) return null;
-  if (typeof back === "object") return back;
-  if (back === "history") return { history: true, label: "Indietro" };
-  if (back === true) return { href: "#/", label: "Casa" };
-  return { href: back, label: "Indietro" };
+  return voce("#/", svg("casa"), "Panoramica", !r0)
+    + `<div class="nav-tit">Categorie</div>`
+    + SEZ.map((s) => voce(`#/s/${s.id}`, `<span class="sq" style="--c:${colSez(s)}"></span>`, esc(s.titolo), r0 === "s" && r1 === s.id, `<i>${(s.schede || []).length}</i>`)).join("")
+    + `<div class="nav-tit">Archivio</div>`
+    + (cronologiaTutta().length ? voce("#/cronologia", svg("storia"), "Cronologia lavori", r0 === "cronologia") : "")
+    + (CASA.modello_3d ? voce("#/modello", svg("cubo"), "Modello 3D", r0 === "modello") : "")
+    + (TOUR ? voce("#/tour", svg("tour"), TOUR.titolo || "Tour 360°", r0 === "tour") : "")
+    + voce("#/documenti", svg("doc"), "Documenti", r0 === "documenti" || r0 === "doc")
+    + voce("#/scadenze", svg("scadenze"), "Scadenze", r0 === "scadenze")
+    + `<div class="nav-tit">Da completare</div>`
+    + voce("#/dafare", svg("dafare"), "Informazioni mancanti", ["dafare", "mancano", "rispondi", "aggiungi"].includes(r0), n ? `<i class="w">${n}</i>` : "")
+    + voce("#/proposte", svg("posta"), "Risposte e proposte", r0 === "proposte", da ? `<i class="b">${da}</i>` : "");
 }
 async function mostra() {
   const parti = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
@@ -710,6 +909,8 @@ async function mostra() {
     else if (parti[0] === "s") v = vSezione(parti[1]);
     else if (parti[0] === "cerca") v = vCerca(parti.slice(1).join("/"));
     else if (parti[0] === "scadenze") v = vScadenze();
+    else if (parti[0] === "cronologia") v = vCronologia();
+    else if (parti[0] === "modello") v = vModello();
     else if (parti[0] === "dafare" || parti[0] === "mancano") v = vDaFare();
     else if (parti[0] === "documenti") v = await vDocumenti();
     else if (parti[0] === "doc" && parti[1]) v = vDoc(parti[1], parti[2]);
@@ -721,41 +922,57 @@ async function mostra() {
   } catch (e) { v = ["Errore", `<div class="err">${esc(e.message)}</div>`, true]; }
   const [t, h, back, opz = {}] = v;
   if (viewer) { try { viewer.destroy(); } catch {} viewer = null; }
-  const b = indietro(back), bt = $("#back");
-  bt.hidden = !b;
-  if (b) {
-    bt.querySelector("span").textContent = b.label.length > 14 ? "Indietro" : b.label;
-    bt.href = b.href || "#/";
-    bt.onclick = b.history && history.length > 1 ? (ev) => { ev.preventDefault(); history.back(); } : null;
-  }
-  $("#titolo").textContent = t;
-  document.title = t + " · Memoria della casa";
-  $("#app").innerHTML = `<h1 class="grande">${esc(t)}</h1>` + h;
-  $("#tab").innerHTML = tabbar(TAB[parti[0] || ""] || "casa");
+  if (m3dStop) { m3dStop(); m3dStop = null; }
+  $("#app").innerHTML = (opz.senzaTitolo ? "" : `<h1 class="titolo">${esc(t)}</h1>`) + h;
+  document.title = t + " · " + (CASA.titolo || "Memoria della casa");
+  // briciole: Panoramica › … ; per le viste aperte da un'altra pagina, «‹ Indietro»
+  const br = opz.briciole || (parti[0] ? [[t]] : []);
+  const ind = back === "history" ? `<a href="#/" class="indietro" id="indietro">‹ Indietro</a>` : "";
+  $("#briciole").innerHTML = ind + [["Panoramica", "#/"], ...br].map(([n, href], i, a) => i < a.length - 1 || !parti[0] ? `<a href="${href || "#/"}">${esc(n)}</a>` : `<span>${esc(n)}</span>`).join(`<i>›</i>`);
+  const ib = document.getElementById("indietro");
+  if (ib && history.length > 1) ib.onclick = (e) => { e.preventDefault(); history.back(); };
+  $("#nav").innerHTML = navLaterale(parti[0], parti[1]);
+  $("#nomecasa").textContent = CASA.titolo || "Memoria della casa";
+  document.body.classList.remove("menu-aperto");
+  const q = $("#q");
+  if (parti[0] !== "cerca") q.value = "";
+  else if (document.activeElement !== q) q.value = parti.slice(1).join("/");
   const pdf = document.getElementById("pdf");
   if (pdf) mostraPdf(pdf);
   const pano = document.getElementById("pano");
   if (pano) avviaTour(pano);
+  const m3d = document.getElementById("m3d");
+  if (m3d) avvia3d(m3d);
   const form = document.getElementById("form-risposta");
   if (form) collegaForm(form);
   if (document.querySelector(".proposta, .ritira")) collegaProposte();
-  window.scrollTo(0, 0);
-  if (opz.cerca) {
-    const inp = $("#q"), ris = $("#ris");
-    inp.oninput = () => { ris.innerHTML = risultati(inp.value); history.replaceState(null, "", "#/cerca" + (inp.value.trim() ? "/" + encodeURIComponent(inp.value.trim()) : "")); };
-    if (!inp.value) inp.focus();
-  }
+  if (parti[0] !== "cerca") window.scrollTo(0, 0);
   if (opz.evid) {
     const el = [...document.querySelectorAll("[data-r]")].find((x) => x.dataset.r === opz.evid);
     if (el) { el.classList.add("evid"); el.scrollIntoView({ block: "center" }); }
   }
-  aggiornaTesta();
 }
-function aggiornaTesta() {
-  const g = document.querySelector("h1.grande");
-  document.body.classList.toggle("scorso", !g || g.getBoundingClientRect().bottom < 56);
+function vCerca(q) {
+  return [q ? `«${q}»` : "Cerca", `<div id="ris">${risultati(q || "")}</div>`, null, { senzaTitolo: !!q, briciole: [["Cerca"]] }];
 }
-addEventListener("scroll", aggiornaTesta, { passive: true });
+// ricerca nella barra in alto: apre la pagina dei risultati e la aggiorna mentre scrivi
+$("#q").addEventListener("input", (e) => {
+  const q = e.target.value, ris = document.getElementById("ris");
+  const h = "#/cerca" + (q.trim() ? "/" + encodeURIComponent(q.trim()) : "");
+  if (!ris) { location.hash = h; return; }
+  ris.innerHTML = risultati(q);
+  history.replaceState(null, "", h);
+});
+$("#fq").addEventListener("submit", (e) => { e.preventDefault(); $("#q").blur(); });
+$("#menu").addEventListener("click", () => document.body.classList.toggle("menu-aperto"));
+$("#velo").addEventListener("click", () => document.body.classList.remove("menu-aperto"));
+// tooltip dei grafici e delle foto
+const TIP = $("#tip");
+document.addEventListener("pointerover", (e) => { const t = e.target.closest && e.target.closest("[data-tip]"); if (!t || !t.dataset.tip || e.pointerType === "touch") { TIP.hidden = true; return; } TIP.textContent = t.dataset.tip; TIP.hidden = false; });
+document.addEventListener("pointermove", (e) => { if (TIP.hidden) return; const w = TIP.offsetWidth; TIP.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + "px"; TIP.style.top = e.clientY + 16 + "px"; });
+document.addEventListener("pointerout", (e) => { if (e.target.closest && e.target.closest("[data-tip]")) TIP.hidden = true; });
+let rid = 0, larg = innerWidth;
+addEventListener("resize", () => { clearTimeout(rid); rid = setTimeout(() => { if (Math.abs(innerWidth - larg) > 40 && document.querySelector(".corsie")) { larg = innerWidth; mostra(); } }, 400); });
 addEventListener("hashchange", mostra);
 carica().then(caricaStato).then(mostra).catch((e) => {
   $("#app").innerHTML = `<div class="err">Non riesco a leggere i contenuti (${esc(e.message)}).<br>Controlla che esista <code>/share/memoria_casa/casa.yaml</code>.</div>`;
