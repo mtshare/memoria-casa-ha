@@ -1,0 +1,26 @@
+# Memoria della casa — dati generali e indice delle sezioni (CASA DI ESEMPIO: sostituisci con i tuoi dati).
+# Ogni sezione è un file YAML in questa cartella; i documenti vanno in documenti/, le foto in foto/.
+# Lo schema delle schede è spiegato nel README del repository (strumenti/LEGGIMI.md).
+
+titolo: Casa di esempio
+sottotitolo: Via dei Tigli 1 · Paese (XX)
+aggiornato: 2026-01-01
+
+dati:
+  Piano: piano terra + primo piano
+  Anno di costruzione: 1985
+  Zona climatica: E
+  Superficie: circa 120 m²
+
+storia: |
+  - **1985** — costruzione.
+  - **2023** — sostituzione della caldaia con una pompa di calore, nuovi infissi.
+  - **2024** — impianto fotovoltaico da 6 kWp.
+
+sezioni:
+  - id: impianti
+    file: impianti.yaml
+  - id: involucro
+    file: involucro.yaml
+  - id: lavori
+    file: lavori.yaml

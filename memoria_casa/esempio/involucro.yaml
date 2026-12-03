@@ -1,0 +1,28 @@
+titolo: Involucro e finiture
+icona: "🧱"
+colore: "#64d2ff"
+descrizione: Muri, tetto, infissi, pavimenti, pitture.
+
+schede:
+
+  - id: infissi
+    titolo: Infissi
+    sottotitolo: PVC bianco, doppio vetro
+    icona: "🪟"
+    quando: 2023
+    dati:
+      Telaio: PVC bianco
+      Vetro: doppio vetro basso emissivo
+    manutenzione:
+      - cosa: Pulizia e lubrificazione delle guarnizioni e della ferramenta
+        frequenza: ogni 12 mesi
+    mancano:
+      - Marca degli infissi e contatti per l'assistenza
+
+  - id: pitture
+    titolo: Pitture
+    icona: "🎨"
+    dati:
+      Pareti interne: bianco (codice colore da completare)
+    mancano:
+      - Marca e codice colore delle pitture interne (foto della latta)

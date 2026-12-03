@@ -1,0 +1,22 @@
+titolo: Lavori e ditte
+icona: "👷"
+colore: "#ff375f"
+descrizione: Chi ha fatto cosa e quando, con i contatti delle ditte.
+
+cronologia:
+  - data: 2023-10
+    ditta: Idraulica Esempio srl
+    lavoro: Pompa di calore al posto della caldaia
+  - data: 2024-05
+    ditta: Solare Esempio
+    lavoro: Impianto fotovoltaico 6 kWp
+
+ditte:
+  - nome: Idraulica Esempio srl
+    cosa: Pompa di calore, idraulica
+    contatti: 000 0000000
+  - nome: Solare Esempio
+    cosa: Fotovoltaico
+
+mancano:
+  - Contatti dell'elettricista

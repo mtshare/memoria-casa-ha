@@ -1,0 +1,49 @@
+titolo: Impianti
+icona: "⚙️"
+colore: "#ff9f0a"
+descrizione: Riscaldamento, acqua, elettricità e fotovoltaico.
+
+schede:
+
+  - id: pdc
+    titolo: Pompa di calore
+    sottotitolo: Aria-acqua, riscaldamento e acqua calda
+    icona: "🔥"
+    dove: Unità esterna sul retro, modulo interno in lavanderia
+    quando: installata a ottobre 2023
+    chi: Idraulica Esempio srl
+    dati:
+      Modello: (da completare)
+      Potenza: 8 kW
+      Gas refrigerante: R32
+    testo: |
+      Esempio di testo libero in **Markdown**: come si usa, cosa controllare, dove sono i rubinetti.
+    manutenzione:
+      - cosa: Controllo perdite refrigerante (F-gas)
+        frequenza: ogni 12 mesi
+        ultima: 2025-10-15
+      - cosa: Pulizia del filtro dell'acqua
+        frequenza: ogni 12 mesi
+    mancano:
+      - Modello esatto dell'unità esterna e del modulo interno (foto della targhetta)
+      - Manuale d'uso (PDF)
+
+  - id: fotovoltaico
+    titolo: Fotovoltaico
+    sottotitolo: 6 kWp sul tetto
+    icona: "☀️"
+    quando: 2024
+    dati:
+      Moduli: 15 × 400 W
+      Inverter: (da completare)
+    mancano:
+      - Marca e modello dell'inverter
+      - Dichiarazione di conformità dell'impianto
+
+  - id: acqua
+    titolo: Acqua
+    icona: "💧"
+    dati:
+      Contatore: nel pozzetto vicino al cancello
+    mancano:
+      - Dove si chiude l'acqua generale dentro casa?
